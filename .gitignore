@@ -1,0 +1,11 @@
+# Artefatos de build do colcon/ament
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+
+# Pasta perdida (sobra de expansão de chaves que não rodou)
+{urdf,launch,config,meshes,worlds}/

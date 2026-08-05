@@ -1,0 +1,194 @@
+<?xml version="1.0" ?>
+<!--
+  Mundo: miningsite
+  Ambiente gerado a partir de scan 3D real (MiningPolished.glb).
+
+  IMPORTANTE — eixo e escala do .dae:
+    • Exportado com Y_UP (THREE.js/Assimp). O Gazebo usa Z_UP.
+      A rotação abaixo (-1.5708 em roll) corrige isso automaticamente.
+    • Unidade original: metros (meter="1") — nenhuma escala extra necessária.
+
+  Para ajustar a pose inicial da retroescavadeira edite a tag <pose>
+  do modelo "excavator" no launch file (miningsite_sim.launch.py).
+-->
+<sdf version="1.9">
+  <world name="miningsite">
+
+    <!-- ── Física ─────────────────────────────────────────────────────── -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <!-- ── Plugins Gazebo ─────────────────────────────────────────────── -->
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-contact-system"
+            name="gz::sim::systems::Contact"/>
+
+    <!-- ── Iluminação ─────────────────────────────────────────────────── -->
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 50 0 0.2 0</pose>
+      <diffuse>0.9 0.87 0.75 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>2000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- ── Cena / Céu ─────────────────────────────────────────────────── -->
+    <scene>
+      <ambient>0.5 0.5 0.5 1</ambient>
+      <background>0.53 0.81 0.98 1</background>
+      <shadows>true</shadows>
+      <sky>
+        <clouds><speed>10</speed></clouds>
+      </sky>
+    </scene>
+
+    
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         AMBIENTE ESCANEADO — MiningPolished.glb
+         Colisão usa o mesmo mesh (triangle mesh).
+         Se o arquivo for muito denso e causar lentidão na física,
+         substitua o <geometry> da <collision> por uma caixa aproximada:
+           <box><size>LX LY LZ</size></box>
+         e ajuste LX/LY/LZ para cobrir o terreno.
+    ════════════════════════════════════════════════════════════════════ -->
+    <model name="miningsite_env">
+      <static>true</static>
+
+      <!--
+        Pose: x y z roll pitch yaw
+        roll = -1.5708  →  corrige Y_UP → Z_UP
+        Ajuste x/y/z para centrar o scan na origem se necessário.
+      -->
+      <pose>0 0 0 1.5708 0 0</pose>
+
+      <link name="link">
+
+        <!-- Colisão pelo mesh real (triangle mesh) -->
+        <collision name="collision">
+          <geometry>
+            <mesh>
+              <uri>/home/ubuntu/ros2_ws/install/backhoe_gazebo/share/backhoe_gazebo/meshes/MiningPolished.glb</uri>
+              <!-- scale: 1 1 1 pois o .dae já está em metros -->
+              <scale>1 1 1</scale>
+            </mesh>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>0.8</mu>
+                <mu2>0.6</mu2>
+              </ode>
+            </friction>
+            <contact>
+              <ode>
+                <kp>1e6</kp>
+                <kd>1e3</kd>
+              </ode>
+            </contact>
+          </surface>
+        </collision>
+
+        <!-- Visual pelo mesmo mesh -->
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>/home/ubuntu/ros2_ws/install/backhoe_gazebo/share/backhoe_gazebo/meshes/MiningPolished.glb</uri>
+              <scale>1 1 1</scale>
+            </mesh>
+          </geometry>
+          <material>
+            <!-- Sem textura embarcada no scan: material neutro -->
+            <ambient>0.7 0.65 0.55 1</ambient>
+            <diffuse>0.8 0.75 0.62 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+
+      </link>
+    </model>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         CHÃO AUXILIAR
+         Plano invisível z=0 para garantir que a retroescavadeira não
+         caia caso o mesh do scan tenha buracos ou área não coberta.
+         Remova se o scan cobrir toda a área de operação.
+    ════════════════════════════════════════════════════════════════════ -->
+    <!-- <model name="ground_safety">
+      <static>true</static>
+      <pose>0 0 -0.05 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>500 500</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode><mu>1.0</mu><mu2>0.8</mu2></ode>
+            </friction>
+          </surface>
+        </collision>
+      </link>
+    </model> -->
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         CONES DE SINALIZAÇÃO (mantidos do ambiente anterior como
+         referência visual e para testes de sensor de proximidade)
+    ════════════════════════════════════════════════════════════════════ -->
+    <model name="cone_1">
+      <static>true</static>
+      <pose>3 -2 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>0.15</radius><length>0.5</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.15</radius><length>0.5</length></cylinder></geometry>
+          <material>
+            <ambient>0.9 0.4 0.0 1</ambient>
+            <diffuse>1.0 0.5 0.0 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="cone_2">
+      <static>true</static>
+      <pose>3 2 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><cylinder><radius>0.15</radius><length>0.5</length></cylinder></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.15</radius><length>0.5</length></cylinder></geometry>
+          <material>
+            <ambient>0.9 0.4 0.0 1</ambient>
+            <diffuse>1.0 0.5 0.0 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
