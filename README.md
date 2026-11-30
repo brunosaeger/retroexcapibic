@@ -71,7 +71,13 @@ source install/setup.bash
 ### Iniciar simulação completa
 
 ```bash
-ros2 launch backhoe_gazebo backhoe_sim.launch.py
+ros2 launch backhoe_gazebo backhoe_sim.launch.py (campo de testes)
+
+ros2 launch backhoe_gazebo miningsite_sim.launch.py (terreno de mineração simuulado) -> mover a cmaera pra cima pra encontrar o robo, a simulação inicia em um limbo abaixo do terreno
+
+
+
+
 ```
 
 ### Opções disponíveis
